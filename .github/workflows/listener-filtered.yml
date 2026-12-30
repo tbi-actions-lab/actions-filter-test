@@ -1,0 +1,22 @@
+name: Listener with filter
+on:
+  workflow_run:
+    workflows: ["Release Test", "CI Test"]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: read
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ github.event.workflow_run.name }}
+          EV: ${{ github.event.workflow_run.event }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          echo "RESULT name=$NAME event=$EV branch=$BRANCH repo=$HEAD_REPO"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts" --jq '.artifacts[].name' | sed 's/^/ARTIFACT /'
